@@ -524,7 +524,15 @@ try {
 
     $request = json_decode($rawBody, true);
     if (!is_array($request) || !is_string($request['action'] ?? null)) {
-        respond(['error' => 'Invalid request.'], 400);
+        respond([
+            'error' => 'Invalid request.',
+            'diagnostic' => [
+                'bodyLength' => strlen($rawBody),
+                'bodyPreview' => substr($rawBody, 0, 200),
+                'contentType' => (string) ($_SERVER['CONTENT_TYPE'] ?? ''),
+                'method' => (string) ($_SERVER['REQUEST_METHOD'] ?? ''),
+            ],
+        ], 400);
     }
 
     switch ($request['action']) {
