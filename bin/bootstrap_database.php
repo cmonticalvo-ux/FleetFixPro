@@ -19,6 +19,27 @@ try {
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    $bootstrapUser = trim((string) (getenv('FLEETFIX_BOOTSTRAP_APP_USER') ?: ''));
+    $bootstrapPass = (string) (getenv('FLEETFIX_BOOTSTRAP_APP_PASS') ?: '');
+    if ($bootstrapUser !== '' && $bootstrapPass !== '') {
+        if (!preg_match('/^[A-Za-z0-9_]{1,32}$/', $bootstrapUser)) {
+            throw new RuntimeException('The bootstrap application username is invalid.');
+        }
+        if (strtolower($config['db_user']) !== 'root') {
+            throw new RuntimeException('Dedicated-account bootstrap must connect with the MySQL root account.');
+        }
+
+        $quotedUser = $pdo->quote($bootstrapUser);
+        $quotedPass = $pdo->quote($bootstrapPass);
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $config['db_name'])) {
+            throw new RuntimeException('The bootstrap database name is invalid.');
+        }
+        $pdo->exec("CREATE USER IF NOT EXISTS $quotedUser@'%' IDENTIFIED BY $quotedPass");
+        $pdo->exec("ALTER USER $quotedUser@'%' IDENTIFIED BY $quotedPass");
+        $pdo->exec('GRANT ALL PRIVILEGES ON `' . $config['db_name'] . "`.* TO $quotedUser@'%'");
+        $pdo->exec('FLUSH PRIVILEGES');
+    }
+
     $sql = file_get_contents(dirname(__DIR__) . '/schema.sql');
     if ($sql === false) {
         throw new RuntimeException('Could not read schema.sql.');
