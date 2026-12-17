@@ -8,8 +8,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY apache.conf /etc/apache2/conf-enabled/fleetfix.conf
-COPY docker-entrypoint.sh /usr/local/bin/fleetfix-entrypoint
-RUN chmod 755 /usr/local/bin/fleetfix-entrypoint
 
 WORKDIR /var/www/html
 COPY . /var/www/html
@@ -22,4 +20,4 @@ RUN rm -f /var/www/html/Dockerfile \
 
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/local/bin/fleetfix-entrypoint"]
+CMD ["sh", "-c", "PORT=${PORT:-8080}; sed -i \"s/Listen 10000/Listen ${PORT}/; s/*:10000/*:${PORT}/\" /etc/apache2/conf-enabled/fleetfix.conf; php bin/bootstrap_database.php; exec apache2-foreground"]
